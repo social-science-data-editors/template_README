@@ -1,0 +1,82 @@
+# Builds the Jekyll site with the repository's Docker setup (Dockerfile) and,
+# for pull requests opened from branches of this repository (not forks),
+# deploys it to Cloudflare Pages as a per-PR preview and posts the link as a
+# PR comment. The published site is unaffected (see main.yml / publish_pages.yml).
+#
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (repository
+# or organization) and a Cloudflare Pages project named like this repository.
+# See Testing.md.
+
+name: PR preview
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CF_PAGES_PROJECT: ${{ github.event.repository.name }}
+  IMAGE: ${{ github.event.repository.name }}-jekyll
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write     # only for the preview comment
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Docker image
+        run: docker build -t "$IMAGE" .
+
+      # Previews are served at the root of a pages.dev domain: empty baseurl.
+      - name: Build site
+        env:
+          PAGES_REPO_NWO: ${{ github.repository }}
+          JEKYLL_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker run --rm -v "$PWD:/site" \
+            -e PAGES_REPO_NWO -e JEKYLL_GITHUB_TOKEN \
+            "$IMAGE" bundle exec jekyll build --baseurl ""
+
+      - name: Upload site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+
+      # Forked PRs cannot read secrets, and handing a deploy token to
+      # unreviewed code is a bad trade for a preview.
+      - name: Deploy PR preview
+        id: preview
+        if: |
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: >-
+            pages deploy ./_site
+            --project-name=${{ env.CF_PAGES_PROJECT }}
+            --branch=pr-${{ github.event.pull_request.number }}
+
+      - name: Publish preview link
+        if: steps.preview.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.preview.outputs.pages-deployment-alias-url || steps.preview.outputs.deployment-url }}
+        run: |
+          echo "📖 Preview: $URL" >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR" --repo "$REPO" --edit-last --create-if-none \
+            --body "📖 **Preview:** $URL — commit \`${SHA:0:7}\`"
