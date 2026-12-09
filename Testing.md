@@ -72,14 +72,14 @@ This uses the same Cloudflare account and API token as the [guidance](https://gi
    op item get "cloudflare.com" --fields "Account ID" | gh secret set CLOUDFLARE_ACCOUNT_ID
    ```
 
-2. **Create the Cloudflare Pages project** (Direct Upload), named like the GitHub repository:
+2. **Create the Cloudflare Pages project** (Direct Upload), named like the GitHub repository in lowercase with `_` replaced by `-` (Cloudflare allows only lowercase letters, digits and dashes); the workflow derives the same name:
 
    ```bash
    npx wrangler pages project list
-   npx wrangler pages project create "$(gh repo view --json name -q .name)" --production-branch development --force
+   npx wrangler pages project create "$(gh repo view --json name -q .name | tr 'A-Z_' 'a-z-')" --production-branch development --force
    ```
 
-   If the name is taken on Cloudflare, create another one and set it as `CF_PAGES_PROJECT` in the workflow.
+   If the name is taken on Cloudflare, create another one and change the step that sets `CF_PAGES_PROJECT` in the workflow.
 
 ### Notes
 

@@ -21,7 +21,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CF_PAGES_PROJECT: ${{ github.event.repository.name }}
   IMAGE: ${{ github.event.repository.name }}-jekyll
 
 jobs:
@@ -32,6 +31,13 @@ jobs:
       pull-requests: write     # only for the preview comment
     steps:
       - uses: actions/checkout@v7
+
+      # Cloudflare Pages project names allow only lowercase letters, digits
+      # and dashes: derive the project name from the repository name.
+      - name: Derive Cloudflare Pages project name
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: echo "CF_PAGES_PROJECT=$(echo "$REPO_NAME" | tr 'A-Z_' 'a-z-')" >> "$GITHUB_ENV"
 
       - name: Build Docker image
         run: docker build -t "$IMAGE" .
