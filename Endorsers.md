@@ -17,8 +17,27 @@ Authors should continue to consult the journal websites to check if the README i
 
 ## Endorsers
 
-- American Economic Association, Lars Vilhuber ([AEA Data Editor](https://aeadataeditor.github.io/aea-de-guidance/)), July 2020
-- Review of Economic Studies, Miklós Koren ([Data Editor](https://restud.github.io/data-editor/)), July 2020
-- Economic Journal, Joan Llull (Data Editor), July 2020
-- Canadian Journal of Economics, Peter Morrow (Data Editor), July 2020
-- Canadian Journal of Economics, Marie Connolly (Data Editor), December 2020
+<table class="endorsers-table">
+  <thead>
+    <tr>
+      <th>Journal</th>
+      <th>Editor</th>
+      <th>Role</th>
+      <th>Endorsed</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for endorser in site.data.endorsers %}
+    <tr>
+      <td>{% if endorser.journal_url %}<a href="{{ endorser.journal_url }}">{{ endorser.journal }}</a>{% else %}{{ endorser.journal }}{% endif %}</td>
+      <td>{{ endorser.editor }}</td>
+      <td>{% if endorser.role_url %}<a href="{{ endorser.role_url }}">{{ endorser.role }}</a>{% else %}{{ endorser.role }}{% endif %}</td>
+      <td>{{ endorser.date }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+## Adding your journal
+
+Data editors who wish to have their journal listed here can do so via a GitHub pull request. See [How to add a journal to the list of endorsers](Adding-Endorsers.md).
