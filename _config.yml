@@ -9,3 +9,8 @@ defaults:
       path: ""
     values:
       layout: "default"
+
+plugins:
+  - jekyll-relative-links
+  - jekyll-github-metadata
+  - jekyll-seo-tag

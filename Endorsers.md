@@ -1,10 +1,18 @@
 ---
+layout: default
+title: Endorsements
 contributors:
   - Lars Vilhuber
   - Miklós Koren
   - Joan Llull
   - Marie Connolly
   - Peter Morrow
+sidebar_note: |
+  **NOTE**
+
+  The following journals, via their respective responsible editors (typically a Data Editor) have endorsed this README.
+
+  As a Data Editor, if you wish to endorse this README, [add your journal to this list](Adding-Endorsers.html)!
 ---
 
 # Endorsements
